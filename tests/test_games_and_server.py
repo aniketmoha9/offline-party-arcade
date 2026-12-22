@@ -1,21 +1,69 @@
-"""Comprehensive tests for all 4 game engines and the FastAPI WebSocket server."""
+"""Comprehensive tests for all 8 game engines and the Starlette WebSocket server."""
 
 from __future__ import annotations
 
+import json
+import socket
+import threading
+import time
 from collections import Counter
 from itertools import combinations
 
 import pytest
+import uvicorn
 from starlette.testclient import TestClient
+from websockets.sync.client import connect as ws_connect
 
 from games.connect4 import Connect4Engine
 from games.contact import ContactEngine
 from games.dobble import DobbleEngine, generate_dobble_deck
+from games.imposter import ImposterEngine
 from games.mafia import MafiaEngine
 from games.monopoly import BOARD as MONOPOLY_BOARD, MonopolyEngine, calculate_rent
 from games.sequence import BOARD_LAYOUT, ONE_EYED_JACKS, RANKS, SUITS, TWO_EYED_JACKS, SequenceEngine
 from games.wordle import WordleEngine, evaluate_guess
 from server import app
+
+
+class JsonWS:
+    def __init__(self, url: str) -> None:
+        self._cm = ws_connect(url, open_timeout=5)
+        self._ws = None
+
+    def send_json(self, obj: dict) -> None:
+        self._ws.send(json.dumps(obj))
+
+    def receive_json(self) -> dict:
+        return json.loads(self._ws.recv(timeout=5))
+
+    def __enter__(self) -> "JsonWS":
+        self._ws = self._cm.__enter__()
+        return self
+
+    def __exit__(self, *args) -> None:
+        self._cm.__exit__(*args)
+
+
+@pytest.fixture(scope="module")
+def live_ws_url():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+
+    deadline = time.time() + 5.0
+    while not server.started and time.time() < deadline:
+        time.sleep(0.02)
+
+    yield f"ws://127.0.0.1:{port}/ws"
+
+    server.should_exit = True
+    thread.join(timeout=3)
 
 
 def test_connect4_win_and_rematch():
@@ -167,7 +215,7 @@ def test_mafia_full_night_day_cycle_and_privacy():
     assert state["winner"] == "town"
 
 
-def test_http_and_websocket_room_lifecycle():
+def test_http_and_websocket_room_lifecycle(live_ws_url):
     client = TestClient(app)
 
     res = client.get("/")
@@ -179,13 +227,13 @@ def test_http_and_websocket_room_lifecycle():
     data = info.json()
     assert "qr_svg" in data and "<svg" in data["qr_svg"]
 
-    with client.websocket_connect("/ws") as ws1:
+    with JsonWS(live_ws_url) as ws1:
         ws1.send_json({"type": "create_room", "name": "Host", "game_id": "connect4"})
         msg1 = ws1.receive_json()
         assert msg1["type"] == "room_state"
         code = msg1["room"]["code"]
 
-        with client.websocket_connect("/ws") as ws2:
+        with JsonWS(live_ws_url) as ws2:
             ws2.send_json({"type": "join_room", "code": code, "name": "Guest"})
             _ = ws1.receive_json()
             msg2 = ws2.receive_json()
@@ -244,6 +292,7 @@ def test_http_and_websocket_room_lifecycle():
         "/static/js/games/mafia.js",
         "/static/js/games/wordle.js",
         "/static/js/games/monopoly.js",
+        "/static/js/games/imposter.js",
     ):
         asset = client.get(path)
         assert asset.status_code == 200, f"Failed serving {path}"
@@ -291,9 +340,8 @@ def test_contact_spoken_and_digital_gameplay():
     assert next_state["wordmaster_id"] == "g1"
 
 
-def test_contact_websocket_3_players():
-    client = TestClient(app)
-    with client.websocket_connect("/ws") as ws1, client.websocket_connect("/ws") as ws2, client.websocket_connect("/ws") as ws3:
+def test_contact_websocket_3_players(live_ws_url):
+    with JsonWS(live_ws_url) as ws1, JsonWS(live_ws_url) as ws2, JsonWS(live_ws_url) as ws3:
         ws1.send_json({"type": "create_room", "name": "WM", "game_id": "contact"})
         r1 = ws1.receive_json()
         code = r1["room"]["code"]
@@ -348,9 +396,8 @@ def test_wordle_duplicate_letters_and_multiplayer_race():
     assert state["scores"]["p2"] == 1
 
 
-def test_wordle_websocket_race_hides_opponent_letters():
-    client = TestClient(app)
-    with client.websocket_connect("/ws") as ws1, client.websocket_connect("/ws") as ws2:
+def test_wordle_websocket_race_hides_opponent_letters(live_ws_url):
+    with JsonWS(live_ws_url) as ws1, JsonWS(live_ws_url) as ws2:
         ws1.send_json({"type": "create_room", "name": "Alice", "game_id": "wordle"})
         r1 = ws1.receive_json()
         code = r1["room"]["code"]
@@ -425,9 +472,8 @@ def test_monopoly_rent_building_mortgage_trade_and_bankruptcy():
     assert state["props"]["5"]["owner"] == "p1"
 
 
-def test_monopoly_websocket_roll_and_end_turn():
-    client = TestClient(app)
-    with client.websocket_connect("/ws") as ws1, client.websocket_connect("/ws") as ws2:
+def test_monopoly_websocket_roll_and_end_turn(live_ws_url):
+    with JsonWS(live_ws_url) as ws1, JsonWS(live_ws_url) as ws2:
         ws1.send_json({"type": "create_room", "name": "Alice", "game_id": "monopoly"})
         r1 = ws1.receive_json()
         code = r1["room"]["code"]
@@ -446,3 +492,67 @@ def test_monopoly_websocket_roll_and_end_turn():
         after1 = ws1.receive_json()
         _ = ws2.receive_json()
         assert after1["game"]["last_dice"] is not None
+
+
+def test_imposter_privacy_clues_voting_and_final_guess():
+    eng = ImposterEngine()
+    players = [{"id": "p1", "name": "A"}, {"id": "p2", "name": "B"}, {"id": "p3", "name": "C"}]
+    state = eng.create_state(players, eng.default_settings())
+
+    imp_id = state["imposter_ids"][0]
+    crew = [p["id"] for p in state["players"] if not p["is_imposter"]]
+    assert len(crew) == 2
+
+    # Privacy check: Imposter does NOT see secret word; Crew DOES
+    imp_view = eng.get_public_view(state, imp_id)
+    crew_view = eng.get_public_view(state, crew[0])
+    assert imp_view["you_are_imposter"] is True
+    assert imp_view["secret_word"] is None
+    assert crew_view["you_are_imposter"] is False
+    assert crew_view["secret_word"] == state["secret_word"]
+
+    # Crew cannot type exact secret word as clue
+    with pytest.raises(ValueError, match="exact secret word"):
+        eng.apply_action(state, crew[0], {"type": "submit_clue", "clue": state["secret_word"]})
+
+    # Submit clues -> transitions to voting
+    state, _ = eng.apply_action(state, crew[0], {"type": "submit_clue", "clue": "HintOne"})
+    state, _ = eng.apply_action(state, crew[1], {"type": "submit_clue", "clue": "HintTwo"})
+    state, _ = eng.apply_action(state, imp_id, {"type": "submit_clue", "clue": "Bluff"})
+    assert state["phase"] == "voting"
+
+    # Both crew vote for imposter -> imposter_guess phase
+    state, _ = eng.apply_action(state, crew[0], {"type": "cast_vote", "target_id": imp_id})
+    state, _ = eng.apply_action(state, crew[1], {"type": "cast_vote", "target_id": imp_id})
+    state, _ = eng.apply_action(state, imp_id, {"type": "cast_vote", "target_id": crew[0]})
+    assert state["phase"] == "imposter_guess"
+    assert state["accused_id"] == imp_id
+
+    # Wrong final guess -> Crew wins
+    state, _ = eng.apply_action(state, imp_id, {"type": "imposter_guess_word", "word": "WRONGGUESS123"})
+    assert state["phase"] == "ended"
+    assert state["winner"] == "crew"
+    assert state["scores"][crew[0]] == 1
+
+
+def test_imposter_websocket_3_players(live_ws_url):
+    with JsonWS(live_ws_url) as ws1, JsonWS(live_ws_url) as ws2, JsonWS(live_ws_url) as ws3:
+        ws1.send_json({"type": "create_room", "name": "A", "game_id": "imposter"})
+        code = ws1.receive_json()["room"]["code"]
+
+        ws2.send_json({"type": "join_room", "code": code, "name": "B"})
+        _ = ws1.receive_json()
+        _ = ws2.receive_json()
+
+        ws3.send_json({"type": "join_room", "code": code, "name": "C"})
+        _ = ws1.receive_json()
+        _ = ws2.receive_json()
+        _ = ws3.receive_json()
+
+        ws1.send_json({"type": "start_game"})
+        g1 = ws1.receive_json()["game"]
+        g2 = ws2.receive_json()["game"]
+        g3 = ws3.receive_json()["game"]
+        views = [g1, g2, g3]
+        assert sum(1 for v in views if v["you_are_imposter"]) == 1
+        assert sum(1 for v in views if v["secret_word"] is not None) == 2

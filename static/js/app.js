@@ -31,6 +31,7 @@
     lobbyRoomCode: document.getElementById("lobby-room-code"),
     lobbyGameSwitcher: document.getElementById("lobby-game-switcher"),
     lobbySettings: document.getElementById("lobby-settings"),
+    lobbyRulesContent: document.getElementById("lobby-rules-content"),
     lobbyPlayerCount: document.getElementById("lobby-player-count"),
     lobbyPlayersList: document.getElementById("lobby-players-list"),
     btnAddLocalPlayer: document.getElementById("btn-add-local-player"),
@@ -196,12 +197,15 @@
       btn.classList.toggle("active", btn.dataset.switchGame === gameId);
     });
 
-    // Settings
+    // Settings & Inline Rules
     els.lobbySettings.innerHTML = "";
     if (ui && ui.renderSettings) {
       ui.renderSettings(els.lobbySettings, settings, isHost, net.mode, (patch) => {
         net.updateSettings(patch);
       });
+    }
+    if (els.lobbyRulesContent) {
+      els.lobbyRulesContent.innerHTML = ui && ui.rulesHtml ? ui.rulesHtml : "";
     }
 
     // Players
@@ -395,11 +399,20 @@
     }
   };
 
+  document.querySelectorAll(".how-to-play-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const ui = window.GameUIs[btn.dataset.rulesGame];
+      if (ui && ui.rulesHtml) {
+        openModal(`${ui.emoji} ${ui.name} — How to Play`, `<div class="rules-guide">${ui.rulesHtml}</div>`);
+      }
+    };
+  });
+
   els.btnRules.onclick = () => {
     const gameId = net.mode === "pass_and_play" ? net.localGameId : net.room?.game_id;
     const ui = window.GameUIs[gameId];
     if (ui && ui.rulesHtml) {
-      openModal(`${ui.emoji} ${ui.name} — Rules`, ui.rulesHtml);
+      openModal(`${ui.emoji} ${ui.name} — How to Play`, `<div class="rules-guide">${ui.rulesHtml}</div>`);
     }
   };
 

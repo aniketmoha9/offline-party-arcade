@@ -191,12 +191,16 @@
     minPlayers: 2,
     maxPlayers: 6,
     rulesHtml: `
-      <ul>
-        <li>Players take turns dropping colored discs into a vertical grid.</li>
-        <li>Discs fall to the lowest open slot in the chosen column.</li>
-        <li>First player to align <strong>4 in a row</strong> (or <strong>5</strong> if enabled) horizontally, vertically, or diagonally wins!</li>
-        <li>Click <strong>Play Again</strong> to swap who goes first next round.</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Be the first player to connect <strong>4 discs in a row</strong> (or <strong>5</strong> if enabled) horizontally, vertically, or diagonally.</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li>Players alternate turns (🔴 vs 🟡).</li>
+        <li>Tap any column arrow (or cell) to drop your disc to the lowest open slot in that column.</li>
+        <li>Block your opponent's lines while setting up two winning threats at once!</li>
+        <li>Tap <strong>Play Again</strong> after a win or draw to swap who goes first.</li>
+      </ol>
+      <div class="rules-tip"><strong>Tip:</strong> In <em>Pass &amp; Play</em>, switch Opponent to <strong>Solo vs Smart Bot</strong> to practice alone.</div>`,
 
     renderSettings(container, settings, isHost, mode, onChange) {
       const disabled = isHost ? "" : "disabled";

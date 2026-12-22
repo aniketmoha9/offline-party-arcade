@@ -193,7 +193,7 @@
       const minP = ui ? ui.minPlayers : 2;
       const maxP = ui ? ui.maxPlayers : 4;
       if (!this.localPlayers.length) {
-        const count = Math.max(minP, gameId === "mafia" ? 5 : gameId === "contact" ? 3 : gameId === "wordle" ? 1 : 2);
+        const count = Math.max(minP, gameId === "mafia" ? 5 : (gameId === "contact" || gameId === "imposter") ? 3 : gameId === "wordle" ? 1 : 2);
         this.localPlayers = Array.from({ length: count }, (_, i) => ({
           id: `local_${i + 1}`,
           name: `Player ${i + 1}`,

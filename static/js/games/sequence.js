@@ -293,14 +293,18 @@
     minPlayers: 2,
     maxPlayers: 4,
     rulesHtml: `
-      <ul>
-        <li>Select a card in your hand to highlight matching spaces on the 10×10 board, then tap a highlighted space to place your team's chip.</li>
-        <li><strong>Corners (★ FREE):</strong> Wild spaces that count for every team!</li>
-        <li><strong>Two-Eyed Jacks (J♦, J♣):</strong> Wild — place your chip on any empty space.</li>
-        <li><strong>One-Eyed Jacks (J♥, J♠):</strong> Remove — remove an opponent's chip (unless locked in a completed Sequence).</li>
-        <li><strong>Dead Card:</strong> If both matching spaces for a card are taken, click <em>Swap Dead Card</em> once per turn to draw a new one.</li>
-        <li><strong>4 Players:</strong> Played as 2v2 Teams (Red vs Blue).</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Complete <strong>2 sequences of 5 chips in a row</strong> (horizontally, vertically, or diagonally) to win (or 1 sequence in Quick mode).</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li>Tap a card in your hand—valid matching spaces on the 10×10 board glow <strong>green</strong>.</li>
+        <li>Tap a glowing space to place your chip and automatically draw a replacement card.</li>
+        <li><strong>★ FREE Corners:</strong> Count as a wild chip for every team!</li>
+        <li><strong>Two-Eyed Jacks (J♦, J♣):</strong> <em>Wild!</em> Place your chip on any empty space.</li>
+        <li><strong>One-Eyed Jacks (J♥, J♠):</strong> <em>Remove!</em> Tap a glowing <strong>red</strong> opponent chip to remove it (chips already locked in a completed Sequence cannot be removed).</li>
+        <li><strong>Dead Card:</strong> If both matching board spaces are taken, tap <strong>Swap Dead Card</strong> once per turn.</li>
+      </ol>
+      <div class="rules-tip"><strong>4 Players:</strong> Played as 2v2 Teams (Red vs Blue).</div>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";

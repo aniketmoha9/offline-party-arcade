@@ -254,12 +254,20 @@
     minPlayers: 4,
     maxPlayers: 12,
     rulesHtml: `
-      <ul>
-        <li><strong>No Moderator Needed!</strong> The app runs Night &amp; Day phases automatically.</li>
-        <li><strong>Night Phase:</strong> Mafia choose a victim, Doctor chooses someone to save, Detective inspects a suspect, and Villagers tap Continue so nobody hears who has a role.</li>
-        <li><strong>Day Phase:</strong> See who survived the night, discuss/debate, and vote to eliminate a suspect (or Skip).</li>
-        <li><strong>Win Conditions:</strong> Town wins when all Mafia are eliminated; Mafia wins when they equal or outnumber Town.</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p><strong>Town</strong> must identify and vote out all Mafia members. <strong>Mafia</strong> wins when they equal or outnumber the remaining Town players.</p>
+      <h4>How to Play (No Moderator Needed!)</h4>
+      <ol>
+        <li><strong>Night Phase:</strong> Every alive player takes a private turn (behind a privacy curtain in Pass &amp; Play, or on their own phone in LAN/Online):
+          <ul>
+            <li>🔪 <strong>Mafia:</strong> Pick a player to eliminate.</li>
+            <li>🩺 <strong>Doctor:</strong> Pick a player to save from elimination.</li>
+            <li>🔍 <strong>Detective:</strong> Investigate someone to learn if they are Mafia or Innocent.</li>
+            <li>🏡 <strong>Villager:</strong> Tap Continue so nobody can tell who has a special role!</li>
+          </ul>
+        </li>
+        <li><strong>Day Phase:</strong> See who survived the night, debate face-to-face or in voice chat, and cast a secret vote to eliminate a suspect (or Skip).</li>
+      </ol>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";

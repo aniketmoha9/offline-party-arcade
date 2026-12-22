@@ -103,7 +103,10 @@
             <span class="tag">Word Party</span>
             <span class="tag">Spoken &amp; Text</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="contact">Play Connect</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="contact">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="contact">Play Connect</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="connect4">
@@ -117,7 +120,10 @@
             <span class="tag">Strategy</span>
             <span class="tag">Quick</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="connect4">Play Connect 4</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="connect4">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="connect4">Play Connect 4</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="dobble">
@@ -131,7 +137,10 @@
             <span class="tag">Speed</span>
             <span class="tag">Shared-Screen &amp; Multi-Device</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="dobble">Play Dobble</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="dobble">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="dobble">Play Dobble</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="sequence">
@@ -145,7 +154,10 @@
             <span class="tag">Tactical</span>
             <span class="tag">Teams 2v2</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="sequence">Play Sequence</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="sequence">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="sequence">Play Sequence</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="mafia">
@@ -159,7 +171,10 @@
             <span class="tag">Bluffing</span>
             <span class="tag">Party</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="mafia">Play Mafia</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="mafia">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="mafia">Play Mafia</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="wordle">
@@ -173,7 +188,10 @@
             <span class="tag">Word Puzzle</span>
             <span class="tag">Solo &amp; Race</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="wordle">Play Wordle</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="wordle">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="wordle">Play Wordle</button>
+          </div>
         </article>
 
         <article class="game-card" data-game="monopoly">
@@ -187,7 +205,27 @@
             <span class="tag">Board Classic</span>
             <span class="tag">Trading</span>
           </div>
-          <button class="btn btn-primary btn-block select-game-btn" data-game="monopoly">Play Monopoly</button>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="monopoly">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="monopoly">Play Monopoly</button>
+          </div>
+        </article>
+
+        <article class="game-card" data-game="imposter">
+          <div class="game-card-top">
+            <span class="game-emoji">🎭</span>
+            <span class="game-players">3–12 Players</span>
+          </div>
+          <h2>Imposter</h2>
+          <p>Everyone gets the secret word except the Imposter! Give subtle clues, spot the bluffer, and survive the final guess.</p>
+          <div class="game-tags">
+            <span class="tag">Social Bluff</span>
+            <span class="tag">Party</span>
+          </div>
+          <div class="game-card-actions">
+            <button class="btn btn-ghost btn-sm how-to-play-btn" data-rules-game="imposter">How to Play</button>
+            <button class="btn btn-primary select-game-btn" data-game="imposter">Play Imposter</button>
+          </div>
         </article>
       </section>
     </main>
@@ -218,11 +256,18 @@
               <button class="pill-btn" data-switch-game="mafia">Mafia</button>
               <button class="pill-btn" data-switch-game="wordle">Wordle</button>
               <button class="pill-btn" data-switch-game="monopoly">Monopoly</button>
+              <button class="pill-btn" data-switch-game="imposter">Imposter</button>
             </div>
           </div>
 
           <!-- Settings Container -->
           <div id="lobby-settings" class="settings-box"></div>
+
+          <!-- Inline How to Play Accordion -->
+          <details class="lobby-rules-box">
+            <summary>📖 How to Play</summary>
+            <div id="lobby-rules-content" class="rules-guide"></div>
+          </details>
 
           <!-- Players Roster -->
           <div class="roster-section">
@@ -290,6 +335,7 @@
   <script src="/static/js/games/mafia.js"></script>
   <script src="/static/js/games/wordle.js"></script>
   <script src="/static/js/games/monopoly.js"></script>
+  <script src="/static/js/games/imposter.js"></script>
   <script src="/static/js/app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

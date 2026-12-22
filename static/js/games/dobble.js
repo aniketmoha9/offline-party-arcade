@@ -229,12 +229,15 @@
     minPlayers: 2,
     maxPlayers: 6,
     rulesHtml: `
-      <ul>
-        <li>Every two cards share <strong>exactly 1 matching symbol</strong> (powered by finite projective plane math!).</li>
-        <li><strong>Pass &amp; Play (Shared Screen):</strong> Gather around one screen. Find the symbol matching the <em>Center Card</em> and tap it on <strong>your own card</strong> first!</li>
-        <li><strong>LAN / Online:</strong> Everyone sees the Center Card and their personal card on their own device—tap the matching symbol first to steal the center card!</li>
-        <li>Tapping a wrong symbol freezes you briefly. Most cards claimed when the deck runs out wins!</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Spot the <strong>one matching symbol</strong> between your card and the Center Card faster than anyone else to score the most cards.</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li>Every two cards share <strong>exactly 1 symbol</strong> (sizes and rotations vary!).</li>
+        <li><strong>Pass &amp; Play (1 Screen):</strong> Everyone gathers around the same screen and taps the matching symbol inside <strong>their own player card</strong>.</li>
+        <li><strong>LAN / Online (Phones):</strong> Each player sees the Center Card and their personal card on their own phone—tap the match on your card first!</li>
+        <li>Wrong taps freeze you briefly (1–2.5s). Most cards claimed when the deck runs out wins!</li>
+      </ol>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";

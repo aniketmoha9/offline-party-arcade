@@ -179,13 +179,17 @@
     minPlayers: 3,
     maxPlayers: 12,
     rulesHtml: `
-      <ul>
-        <li><strong>Wordmaster</strong> picks a secret word and reveals only the <strong>first letter</strong>.</li>
-        <li><strong>Guessers</strong> think of any word starting with the revealed letters and give a clue (out loud in Pass &amp; Play / in-person, or via the Clue box online!).</li>
-        <li>When another Guesser knows the clue word, they shout or click <strong>CONNECT!</strong></li>
-        <li><strong>Wordmaster</strong> tries to <strong>Break Contact</strong> by guessing the clue word before the countdown finishes.</li>
-        <li>If Guessers match words before being blocked, the Wordmaster reveals the <strong>next letter</strong>. Guess the full secret word to win!</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Guessers work together to uncover the Wordmaster's secret word one letter at a time before running out of ideas.</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li><strong>Wordmaster picks a word:</strong> Only the <strong>1st letter</strong> and word length are shown (e.g. <code>L _ _ _ _ _ _</code>).</li>
+        <li><strong>Give a clue:</strong> A Guesser thinks of <em>any</em> word starting with the revealed letters (e.g. <code>LEMON</code>) and gives a clue (e.g. <em>"Yellow sour fruit"</em>).</li>
+        <li><strong>Make Contact:</strong> Another Guesser who knows the clue word says/taps <strong>CONNECT!</strong> Both Guessers try to match that word after the countdown.</li>
+        <li><strong>Break Contact:</strong> The Wordmaster races to guess the clue word first (<em>"Is it LEMON?"</em>) to block it!</li>
+        <li><strong>Reveal Next Letter:</strong> If Guessers match before being blocked, the Wordmaster reveals the next letter (<code>L A _ _ _ _ _</code>).</li>
+      </ol>
+      <div class="rules-tip"><strong>Tip:</strong> In <em>Pass &amp; Play</em>, play out loud using the built-in 3-2-1 timer. In <em>LAN / Online</em>, use the digital Clue &amp; Connect boxes!</div>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";

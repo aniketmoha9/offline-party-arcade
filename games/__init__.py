@@ -39,7 +39,7 @@ def list_engines() -> dict[str, Any]:
 
 
 def _load_all() -> None:
-    for mod_name in ("connect4", "contact", "dobble", "sequence", "mafia", "wordle", "monopoly"):
+    for mod_name in ("connect4", "contact", "dobble", "sequence", "mafia", "wordle", "monopoly", "imposter"):
         try:
             __import__(f"games.{mod_name}")
         except ImportError:

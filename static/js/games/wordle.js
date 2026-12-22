@@ -230,14 +230,21 @@
     minPlayers: 1,
     maxPlayers: 8,
     rulesHtml: `
-      <ul>
-        <li>Guess the secret <strong>5-letter word</strong> within the allowed guesses (default 6).</li>
-        <li><span style="color:#22c55e;font-weight:700;">Green</span> = right letter in the exact spot.</li>
-        <li><span style="color:#eab308;font-weight:700;">Yellow</span> = letter is in the word, wrong spot.</li>
-        <li><span style="color:#94a3b8;font-weight:700;">Gray</span> = letter is not in the word.</li>
-        <li><strong>LAN / Online Race:</strong> Everyone plays their own board on the same secret word simultaneously (opponents only see color squares, never letters!).</li>
-        <li><strong>Pass &amp; Play:</strong> Play solo, take turns on a shared board, or set a custom secret word for friends!</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Guess the secret <strong>5-letter word</strong> within 6 tries (or 5–7 tries if configured).</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li>Type any 5-letter word using the on-screen or physical keyboard and press <strong>ENTER</strong>.</li>
+        <li>Tile colors reveal how close you are:
+          <ul>
+            <li><span style="color:#22c55e;font-weight:700;">Green</span>: Right letter in the exact right spot.</li>
+            <li><span style="color:#eab308;font-weight:700;">Yellow</span>: Letter is in the word, but in a different spot.</li>
+            <li><span style="color:#94a3b8;font-weight:700;">Gray</span>: Letter is not in the word.</li>
+          </ul>
+        </li>
+        <li><strong>LAN / Online Race:</strong> Everyone gets the same word on their own phone—opponents only see your color squares, never your letters!</li>
+        <li><strong>Custom Word Mode:</strong> One player sets the secret 5-letter word for everyone else to crack.</li>
+      </ol>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";

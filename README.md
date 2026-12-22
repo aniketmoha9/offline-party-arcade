@@ -10,6 +10,7 @@ A multiplayer tabletop & party game hub designed to run smoothly across **Pass &
 5. **Connect 4** — Classic 7×6 or Big Board 8×7, Connect-4 or Connect-5, rematch starter-swap, plus optional Smart Bot in Pass & Play.
 6. **Wordle** — Solo, Pass & Play (random or custom 5-letter word), and live LAN/Online multiplayer race with spoiler-free color grids.
 7. **Monopoly** — Full 40-space board for 2–6 players with buying, Chance & Community Chest, Jail/doubles, even-building houses & hotels, mortgaging, trades, and bankruptcy.
+8. **Imposter** — Word-bluffing party game for 3–12 players where everyone knows the secret word except the Imposter(s), with clue rounds, voting, and a last-chance word guess twist.
 
 ## Quick Start
 

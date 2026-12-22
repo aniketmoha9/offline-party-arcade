@@ -1,4 +1,4 @@
-const CACHE_NAME = "party-arcade-v5";
+const CACHE_NAME = "party-arcade-v7";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
@@ -13,7 +13,8 @@ const PRECACHE_URLS = [
   "/static/js/games/sequence.js",
   "/static/js/games/mafia.js",
   "/static/js/games/wordle.js",
-  "/static/js/games/monopoly.js"
+  "/static/js/games/monopoly.js",
+  "/static/js/games/imposter.js"
 ];
 
 self.addEventListener("install", (event) => {

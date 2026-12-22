@@ -560,12 +560,17 @@
     minPlayers: 2,
     maxPlayers: 6,
     rulesHtml: `
-      <ul>
-        <li>Roll 2d6 to move around the 40-space board. Pass or land on <strong>GO</strong> to collect <strong>$200</strong>.</li>
-        <li><strong>Properties:</strong> Buy unowned streets, railroads, and utilities. Own a full color set to double base rent and build <strong>Houses / Hotels</strong> evenly!</li>
-        <li><strong>Doubles &amp; Jail:</strong> Rolling doubles gives another roll (3 doubles in a row sends you to Jail). Leave Jail by rolling doubles, paying $50, or using a Jail Free card.</li>
-        <li><strong>Cash &amp; Trades:</strong> Mortgage properties, sell houses, or propose trades during your turn. Last solvent player wins!</li>
-      </ul>`,
+      <h4>Goal</h4>
+      <p>Build monopolies, collect rent, and bankrupt your opponents until you are the last player standing.</p>
+      <h4>How to Play</h4>
+      <ol>
+        <li>Tap <strong>Roll Dice</strong> to move around the 40-space board. Passing or landing on <strong>GO</strong> pays <strong>$200</strong>.</li>
+        <li><strong>Buying &amp; Rent:</strong> Landing on an unowned street, railroad, or utility lets you <strong>Buy</strong> or <strong>Pass</strong>. Landing on someone else's property pays them rent.</li>
+        <li><strong>Houses &amp; Hotels:</strong> Own all properties of the same color to double base rent and build Houses/Hotels evenly from your Properties panel.</li>
+        <li><strong>Jail &amp; Doubles:</strong> Rolling doubles gives another roll (3 doubles in a row sends you to Jail). Escape Jail by rolling doubles, paying $50 bail, or using a Jail Free card.</li>
+        <li><strong>Mortgages &amp; Trades:</strong> Use your Properties panel to mortgage/unmortgage or send a <strong>Trade</strong> offer during your turn!</li>
+      </ol>
+      <div class="rules-tip"><strong>Tip:</strong> Turn on <strong>Fast Start</strong> in settings to start with 2 random properties each for quicker games!</div>`,
 
     renderSettings(container, settings, isHost, _mode, onChange) {
       const disabled = isHost ? "" : "disabled";
