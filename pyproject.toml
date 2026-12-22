@@ -1,0 +1,20 @@
+[project]
+name = "party-arcade"
+version = "0.1.0"
+description = "Multiplayer party & board games supporting Pass-and-Play, Offline LAN, and Online rooms"
+requires-python = ">=3.9"
+dependencies = [
+    "starlette>=0.38.0",
+    "uvicorn>=0.30.0",
+    "websockets>=12.0",
+    "qrcode>=7.4.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

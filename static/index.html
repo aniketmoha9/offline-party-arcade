@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Party Arcade — Connect, Mafia, Dobble &amp; Sequence</title>
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-home" class="brand-btn" title="Back to Arcade Hub">
+          <span class="brand-icon">🎲</span>
+          <span class="brand-name">Party Arcade</span>
+        </button>
+        <span id="mode-badge" class="badge badge-muted hidden"></span>
+        <span id="room-badge" class="badge badge-accent hidden"></span>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-sound" class="btn btn-ghost btn-sm" title="Toggle Sound & Haptics">🔊</button>
+        <button id="btn-qr" class="btn btn-ghost btn-sm hidden">Share / QR</button>
+        <button id="btn-rules" class="btn btn-ghost btn-sm hidden">Rules</button>
+        <button id="btn-leave" class="btn btn-danger-ghost btn-sm hidden">Exit</button>
+      </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- VIEW 1: HUB / MODE & GAME SELECTOR -->
+    <main id="view-hub" class="container">
+      <section class="hero">
+        <h1>Play Together, Anywhere</h1>
+        <p class="subtitle">
+          Choose how you want to connect — pass one phone around, link devices on local Wi-Fi with zero internet, or host an online room.
+        </p>
+
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="pass_and_play">
+            <span class="mode-icon">📱</span>
+            <span class="mode-title">Pass &amp; Play</span>
+            <span class="mode-desc">1 device, offline</span>
+          </button>
+          <button class="mode-tab" data-mode="lan">
+            <span class="mode-icon">📶</span>
+            <span class="mode-title">Offline Wi-Fi / LAN</span>
+            <span class="mode-desc">Multi-device, no internet</span>
+          </button>
+          <button class="mode-tab" data-mode="online">
+            <span class="mode-icon">🌐</span>
+            <span class="mode-title">Online Room</span>
+            <span class="mode-desc">Play across the internet</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Multi-device Connect Panel (shown for LAN & Online) -->
+      <section id="multi-connect-panel" class="card connect-panel hidden">
+        <div class="connect-grid">
+          <div class="connect-col">
+            <h3>Your Name</h3>
+            <input id="input-player-name" type="text" maxlength="20" placeholder="Enter your nickname" />
+            <div id="online-url-wrap" class="hidden" style="margin-top: 10px;">
+              <label class="field-label" for="input-server-url">Server URL (leave blank for current host)</label>
+              <input id="input-server-url" type="text" placeholder="e.g. https://your-arcade.trycloudflare.com" />
+            </div>
+          </div>
+
+          <div class="connect-col">
+            <h3>Join Existing Room</h3>
+            <div class="join-row">
+              <input id="input-room-code" type="text" maxlength="6" placeholder="ROOM" class="code-input" />
+              <button id="btn-join-room" class="btn btn-secondary">Join</button>
+            </div>
+            <p id="lan-hint" class="hint-text hidden">
+              Everyone on the same Wi-Fi or hotspot can scan the host's QR code or enter the 4-letter code.
+            </p>
+            <p id="online-hint" class="hint-text hidden">
+              Host via a public URL or tunnel (e.g. <code>cloudflared tunnel --url http://localhost:8000</code>) and share the room code.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Games Grid -->
+      <section class="games-grid">
+        <article class="game-card" data-game="contact">
+          <div class="game-card-top">
+            <span class="game-emoji">🗣️</span>
+            <span class="game-players">3–12 Players</span>
+          </div>
+          <h2>Connect (Contact)</h2>
+          <p>The classic spoken &amp; digital word-guessing game! Give clues for prefix words, shout Connect, and outsmart the Wordmaster.</p>
+          <div class="game-tags">
+            <span class="tag">Word Party</span>
+            <span class="tag">Spoken &amp; Text</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="contact">Play Connect</button>
+        </article>
+
+        <article class="game-card" data-game="connect4">
+          <div class="game-card-top">
+            <span class="game-emoji">🔴</span>
+            <span class="game-players">2 Players</span>
+          </div>
+          <h2>Connect 4</h2>
+          <p>Drop discs, set double-traps, and race to connect 4 (or 5) in a row. Includes optional Smart Bot.</p>
+          <div class="game-tags">
+            <span class="tag">Strategy</span>
+            <span class="tag">Quick</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="connect4">Play Connect 4</button>
+        </article>
+
+        <article class="game-card" data-game="dobble">
+          <div class="game-card-top">
+            <span class="game-emoji">⚡</span>
+            <span class="game-players">2–6 Players</span>
+          </div>
+          <h2>Dobble (Spot It!)</h2>
+          <p>Real 57-card projective-plane deck! Every two cards share 1 symbol—spot and tap it first to claim the card.</p>
+          <div class="game-tags">
+            <span class="tag">Speed</span>
+            <span class="tag">Shared-Screen &amp; Multi-Device</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="dobble">Play Dobble</button>
+        </article>
+
+        <article class="game-card" data-game="sequence">
+          <div class="game-card-top">
+            <span class="game-emoji">🃏</span>
+            <span class="game-players">2–4 Players</span>
+          </div>
+          <h2>Sequence</h2>
+          <p>Full 10×10 board, 2-deck card play, Two-Eyed Wild Jacks, and One-Eyed Remove Jacks. Build 5-in-a-row!</p>
+          <div class="game-tags">
+            <span class="tag">Tactical</span>
+            <span class="tag">Teams 2v2</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="sequence">Play Sequence</button>
+        </article>
+
+        <article class="game-card" data-game="mafia">
+          <div class="game-card-top">
+            <span class="game-emoji">🕵️</span>
+            <span class="game-players">4–12 Players</span>
+          </div>
+          <h2>Mafia</h2>
+          <p>Moderator-free social deduction! Secret night kills, Doctor saves, Detective checks, Day debates &amp; voting.</p>
+          <div class="game-tags">
+            <span class="tag">Bluffing</span>
+            <span class="tag">Party</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="mafia">Play Mafia</button>
+        </article>
+
+        <article class="game-card" data-game="wordle">
+          <div class="game-card-top">
+            <span class="game-emoji">🟩</span>
+            <span class="game-players">1–8 Players</span>
+          </div>
+          <h2>Wordle</h2>
+          <p>Crack the 5-letter word in 6 guesses! Play solo, set custom words for friends, or race live with spoiler-free grids.</p>
+          <div class="game-tags">
+            <span class="tag">Word Puzzle</span>
+            <span class="tag">Solo &amp; Race</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="wordle">Play Wordle</button>
+        </article>
+
+        <article class="game-card" data-game="monopoly">
+          <div class="game-card-top">
+            <span class="game-emoji">🎩</span>
+            <span class="game-players">2–6 Players</span>
+          </div>
+          <h2>Monopoly</h2>
+          <p>Full 40-space board! Buy streets &amp; railroads, build houses &amp; hotels, mortgage, trade, and bankrupt rivals.</p>
+          <div class="game-tags">
+            <span class="tag">Board Classic</span>
+            <span class="tag">Trading</span>
+          </div>
+          <button class="btn btn-primary btn-block select-game-btn" data-game="monopoly">Play Monopoly</button>
+        </article>
+      </section>
+    </main>
+
+    <!-- VIEW 2: SETUP / ROOM LOBBY -->
+    <main id="view-lobby" class="container hidden">
+      <div class="lobby-layout">
+        <section class="card lobby-main">
+          <div class="lobby-header">
+            <div>
+              <span id="lobby-game-emoji" class="lobby-emoji">🎲</span>
+              <h2 id="lobby-game-title" style="display:inline-block; margin-left:8px;">Game</h2>
+            </div>
+            <div id="lobby-room-box" class="room-code-box hidden">
+              <span class="room-code-label">ROOM CODE</span>
+              <strong id="lobby-room-code">----</strong>
+            </div>
+          </div>
+
+          <!-- Host Game Switcher (when in room) -->
+          <div id="lobby-game-switcher" class="game-switcher hidden">
+            <span class="field-label">Switch Game:</span>
+            <div class="switcher-pills">
+              <button class="pill-btn" data-switch-game="contact">Connect</button>
+              <button class="pill-btn" data-switch-game="connect4">Connect 4</button>
+              <button class="pill-btn" data-switch-game="dobble">Dobble</button>
+              <button class="pill-btn" data-switch-game="sequence">Sequence</button>
+              <button class="pill-btn" data-switch-game="mafia">Mafia</button>
+              <button class="pill-btn" data-switch-game="wordle">Wordle</button>
+              <button class="pill-btn" data-switch-game="monopoly">Monopoly</button>
+            </div>
+          </div>
+
+          <!-- Settings Container -->
+          <div id="lobby-settings" class="settings-box"></div>
+
+          <!-- Players Roster -->
+          <div class="roster-section">
+            <div class="roster-header">
+              <h3>Players (<span id="lobby-player-count">0</span>)</h3>
+              <button id="btn-add-local-player" class="btn btn-ghost btn-sm hidden">+ Add Player</button>
+            </div>
+            <ul id="lobby-players-list" class="players-list"></ul>
+          </div>
+
+          <div class="lobby-actions">
+            <button id="btn-start-game" class="btn btn-primary btn-lg btn-block">Start Game</button>
+            <p id="lobby-wait-msg" class="hint-text hidden">Waiting for host to start the game...</p>
+          </div>
+        </section>
+
+        <!-- LAN QR / Share Side Card -->
+        <aside id="lobby-share-card" class="card lobby-share hidden">
+          <h3>Invite Devices</h3>
+          <p class="hint-text">Scan on the same Wi-Fi or share the URL &amp; room code:</p>
+          <div id="qr-svg-box" class="qr-box"></div>
+          <div class="share-url-box">
+            <code id="share-url-text">Loading...</code>
+            <button id="btn-copy-url" class="btn btn-secondary btn-sm">Copy</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VIEW 3: ACTIVE GAME STAGE -->
+    <main id="view-game" class="game-stage hidden">
+      <div id="game-root" class="game-root"></div>
+    </main>
+
+    <!-- PRIVACY CURTAIN OVERLAY (Pass-and-Play Secret Info) -->
+    <div id="privacy-curtain" class="modal-backdrop hidden">
+      <div class="modal-card privacy-card">
+        <div class="privacy-icon">🙈</div>
+        <p class="privacy-eyebrow">PASS THE DEVICE TO</p>
+        <h2 id="privacy-player-name">Player</h2>
+        <p id="privacy-subtitle" class="hint-text">Make sure nobody else is looking at the screen.</p>
+        <button id="btn-privacy-reveal" class="btn btn-primary btn-lg">I'm Ready — Reveal</button>
+      </div>
+    </div>
+
+    <!-- RULES / QR MODAL -->
+    <div id="info-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="info-modal-title">Rules</h3>
+          <button id="btn-close-modal" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div id="info-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/fx.js"></script>
+  <script src="/static/js/net.js"></script>
+  <script src="/static/js/games/contact.js"></script>
+  <script src="/static/js/games/connect4.js"></script>
+  <script src="/static/js/games/dobble.js"></script>
+  <script src="/static/js/games/sequence.js"></script>
+  <script src="/static/js/games/mafia.js"></script>
+  <script src="/static/js/games/wordle.js"></script>
+  <script src="/static/js/games/monopoly.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
