@@ -307,11 +307,13 @@ def test_contact_spoken_and_digital_gameplay():
     state, _ = eng.apply_action(state, "wm", {"type": "set_word", "word": "lantern"})
     assert state["phase"] == "playing"
 
-    # Privacy check: guessers must NOT see secret_word, only prefix "L"
+    # Privacy check: guessers must NOT see secret_word or word_length, only prefix "L"
     g1_view = eng.get_public_view(state, "g1")
+    wm_view = eng.get_public_view(state, "wm")
     assert g1_view["secret_word"] is None
     assert g1_view["prefix"] == "L"
-    assert g1_view["word_length"] == 7
+    assert g1_view["word_length"] is None
+    assert wm_view["word_length"] == 7
 
     # Prefix enforcement: clue word not starting with L must fail
     with pytest.raises(ValueError, match="must start with 'L'"):
@@ -330,7 +332,17 @@ def test_contact_spoken_and_digital_gameplay():
     assert state["clues_solved"] == 1
     assert eng.get_public_view(state, "g1")["prefix"] == "LA"
 
-    # Direct guess wins
+    # Direct guess limit: 2 overall per round
+    state2 = eng.create_state(players, eng.default_settings())
+    state2, _ = eng.apply_action(state2, "wm", {"type": "set_word", "word": "lantern"})
+    assert eng.get_public_view(state2, "g1")["word_length"] is None
+    state2, _ = eng.apply_action(state2, "g1", {"type": "guess_secret", "word": "LAMP"})
+    state2, _ = eng.apply_action(state2, "g2", {"type": "guess_secret", "word": "LAKE"})
+    assert state2["direct_guesses_used"] == 2
+    with pytest.raises(ValueError, match="No direct guesses left"):
+        eng.apply_action(state2, "g1", {"type": "guess_secret", "word": "LANTERN"})
+
+    # Direct guess wins when within the 2-guess limit
     state, _ = eng.apply_action(state, "g2", {"type": "guess_secret", "word": "LANTERN"})
     assert state["phase"] == "ended"
     assert state["winner"] == "guessers"
@@ -365,9 +377,11 @@ def test_contact_websocket_3_players(live_ws_url):
         s2 = ws2.receive_json()
         s3 = ws3.receive_json()
         assert s1["game"]["secret_word"] == "COMPASS"
+        assert s1["game"]["word_length"] == 7
         assert s2["game"]["secret_word"] is None
         assert s2["game"]["prefix"] == "C"
-        assert s3["game"]["word_length"] == 7
+        assert s2["game"]["word_length"] is None
+        assert s3["game"]["word_length"] is None
 
         # Synced countdown timer broadcast to all 3 players
         ws2.send_json({"type": "game_action", "action": {"type": "start_timer"}})

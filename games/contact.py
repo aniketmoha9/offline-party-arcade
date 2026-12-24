@@ -62,6 +62,8 @@ class ContactEngine:
             "active_clue": None,  # {"id", "giver_id", "giver_name", "clue", "intended_word"}
             "clues_solved": 0,
             "blocks_count": 0,
+            "direct_guesses_used": 0,
+            "max_direct_guesses": 2,
             "max_blocks_to_win": int(settings.get("max_blocks_to_win", 0)),
             "countdown_sec": int(settings.get("countdown_sec", 5)),
             "timer_ends_at": None,
@@ -129,7 +131,7 @@ class ContactEngine:
 
             word = random.choice(CURATED_WORDS) if atype == "random_word" else _clean_word(action.get("word", ""))
             log = list(state["log"])
-            log.append(f"🔤 Wordmaster locked in a {len(word)}-letter word starting with '{word[0]}'!")
+            log.append(f"🔤 Wordmaster locked in a secret word starting with '{word[0]}'!")
             return (
                 {
                     **state,
@@ -138,7 +140,7 @@ class ContactEngine:
                     "revealed_count": 1,
                     "log": log,
                 },
-                [{"type": "toast", "message": f"Word starts with {word[0]} ({len(word)} letters)!"}],
+                [{"type": "toast", "message": f"Secret word starts with '{word[0]}'!"}],
             )
 
         # PLAYING PHASE
@@ -284,21 +286,29 @@ class ContactEngine:
             log.append(f"💨 {actor['name']} tried to break with '{guess}' — wrong!")
             return {**state, "log": log}, [{"type": "toast", "message": f"Not '{guess}'! Clue stays open."}]
 
-        # 5. Direct Guess of the Secret Word
+        # 5. Direct Guess of the Secret Word (capped at 2 overall per round)
         if atype == "guess_secret":
             if is_wm:
                 raise ValueError("Wordmaster already knows the secret word")
+            used = state["direct_guesses_used"]
+            limit = state["max_direct_guesses"]
+            if used >= limit:
+                raise ValueError("No direct guesses left this round — use clues & Connect!")
             guess = _clean_word(action.get("word", ""))
+            used += 1
             log = list(state["log"])
             if guess == secret:
                 scores = dict(state["scores"])
                 scores[player_id] = scores.get(player_id, 0) + 2
-                next_state = {**state, "scores": scores, "log": log}
+                next_state = {**state, "direct_guesses_used": used, "scores": scores, "log": log}
                 return self._guessers_win(next_state, winner_name=actor["name"]), [
                     {"type": "toast", "message": f"🏆 {actor['name']} guessed '{secret}'!"}
                 ]
-            log.append(f"❓ {actor['name']} guessed '{guess}' for the secret word — incorrect.")
-            return {**state, "log": log}, [{"type": "toast", "message": f"'{guess}' is not the secret word."}]
+            left = limit - used
+            log.append(f"❓ {actor['name']} guessed '{guess}' — incorrect ({left}/{limit} direct guesses left).")
+            return {**state, "direct_guesses_used": used, "log": log}, [
+                {"type": "toast", "message": f"Wrong! {left} direct guess{'es' if left != 1 else ''} left."}
+            ]
 
         raise ValueError(f"Unknown action: {atype}")
 
@@ -319,7 +329,7 @@ class ContactEngine:
                 "log": log,
             }
         prefix = secret[:next_count]
-        log.append(f"🔓 Revealed prefix is now: {prefix} ({len(secret)} letters)")
+        log.append(f"🔓 Revealed prefix is now: {prefix}")
         return {**state, "revealed_count": next_count, "log": log}
 
     def _guessers_win(self, state: dict[str, Any], winner_name: str) -> dict[str, Any]:
@@ -357,12 +367,14 @@ class ContactEngine:
             "is_wordmaster": is_wm,
             "phase": state["phase"],
             "prefix": prefix,
-            "word_length": len(secret) if secret else 0,
+            "word_length": len(secret) if (secret and (is_wm or is_ended)) else None,
             "secret_word": secret if (is_wm or is_ended) else None,
             "revealed_count": state["revealed_count"],
             "active_clue": clue_view,
             "clues_solved": state["clues_solved"],
             "blocks_count": state["blocks_count"],
+            "direct_guesses_used": state["direct_guesses_used"],
+            "max_direct_guesses": state["max_direct_guesses"],
             "max_blocks_to_win": state["max_blocks_to_win"],
             "countdown_sec": state["countdown_sec"],
             "timer_active": state["timer_ends_at"] is not None,

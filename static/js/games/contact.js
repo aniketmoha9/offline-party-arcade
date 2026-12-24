@@ -43,6 +43,8 @@
         active_clue: null,
         clues_solved: 0,
         blocks_count: 0,
+        direct_guesses_used: 0,
+        max_direct_guesses: 2,
         max_blocks_to_win: Number(settings.max_blocks_to_win || 0),
         countdown_sec: Number(settings.countdown_sec || 5),
         timer_ends_at: null,
@@ -74,10 +76,10 @@
           action.type === "random_word"
             ? CURATED_WORDS[Math.floor(Math.random() * CURATED_WORDS.length)]
             : cleanWord(action.word);
-        const log = [...state.log, `🔤 Wordmaster locked in a ${word.length}-letter word starting with '${word[0]}'!`];
+        const log = [...state.log, `🔤 Wordmaster locked in a secret word starting with '${word[0]}'!`];
         return {
           state: { ...state, phase: "playing", secret_word: word, revealed_count: 1, log },
-          events: [{ type: "toast", message: `Word starts with ${word[0]} (${word.length} letters)!` }],
+          events: [{ type: "toast", message: `Secret word starts with '${word[0]}'!` }],
         };
       }
 
@@ -132,16 +134,24 @@
       }
 
       if (action.type === "wm_mark_solved" || action.type === "guess_secret") {
+        let used = state.direct_guesses_used || 0;
+        const limit = state.max_direct_guesses || 2;
         if (action.type === "guess_secret") {
+          if (used >= limit) throw new Error("No direct guesses left this round — use clues & Connect!");
           const g = cleanWord(action.word);
+          used += 1;
           if (g !== secret) {
-            log.push(`❓ Guessed '${g}' — not the secret word.`);
-            return { state: { ...state, log }, events: [{ type: "toast", message: `'${g}' is not the word.` }] };
+            const left = limit - used;
+            log.push(`❓ Guessed '${g}' — not the secret word (${left}/${limit} direct guesses left).`);
+            return {
+              state: { ...state, direct_guesses_used: used, log },
+              events: [{ type: "toast", message: `Wrong! ${left} direct guess${left === 1 ? "" : "es"} left.` }],
+            };
           }
         }
         log.push(`🏆 Guessers solved the secret word: ${secret}!`);
         return {
-          state: { ...state, revealed_count: secret.length, phase: "ended", winner: "guessers", log },
+          state: { ...state, direct_guesses_used: used, revealed_count: secret.length, phase: "ended", winner: "guessers", timer_ends_at: null, log },
           events: [{ type: "toast", message: `🏆 Solved: ${secret}!` }],
         };
       }
@@ -159,12 +169,14 @@
         is_wordmaster: isWm,
         phase: state.phase,
         prefix: secret ? secret.slice(0, state.revealed_count) : "",
-        word_length: secret ? secret.length : 0,
+        word_length: secret && (isWm || isEnded) ? secret.length : null,
         secret_word: isWm || isEnded ? secret : null,
         revealed_count: state.revealed_count,
         active_clue: state.active_clue,
         clues_solved: state.clues_solved,
         blocks_count: state.blocks_count,
+        direct_guesses_used: state.direct_guesses_used || 0,
+        max_direct_guesses: state.max_direct_guesses || 2,
         max_blocks_to_win: state.max_blocks_to_win,
         countdown_sec: state.countdown_sec,
         timer_active: Boolean(state.timer_ends_at),
@@ -206,11 +218,11 @@
       <p>Guessers work together to uncover the Wordmaster's secret word one letter at a time before running out of ideas.</p>
       <h4>How to Play</h4>
       <ol>
-        <li><strong>Wordmaster picks a word:</strong> Only the <strong>1st letter</strong> and word length are shown (e.g. <code>L _ _ _ _ _ _</code>).</li>
+        <li><strong>Wordmaster picks a word:</strong> Only the <strong>1st letter</strong> is shown (word length stays hidden!).</li>
         <li><strong>Give a clue:</strong> A Guesser thinks of <em>any</em> word starting with the revealed letters (e.g. <code>LEMON</code>) and gives a clue (e.g. <em>"Yellow sour fruit"</em>).</li>
         <li><strong>Make Contact:</strong> Another Guesser who knows the clue word says/taps <strong>CONNECT!</strong> Both Guessers try to match that word after the countdown.</li>
         <li><strong>Break Contact:</strong> The Wordmaster races to guess the clue word first (<em>"Is it LEMON?"</em>) to block it!</li>
-        <li><strong>Reveal Next Letter:</strong> If Guessers match before being blocked, the Wordmaster reveals the next letter (<code>L A _ _ _ _ _</code>).</li>
+        <li><strong>Reveal Next Letter &amp; Direct Guesses:</strong> If Guessers match before being blocked, the Wordmaster reveals the next letter (<code>L A ...</code>). Guessers also share <strong>2 direct guesses per round</strong> overall to try solving the full word!</li>
       </ol>
       <div class="rules-tip"><strong>Tip:</strong> In <em>Pass &amp; Play</em>, play out loud using the built-in 3-2-1 timer. In <em>LAN / Online</em>, use the digital Clue &amp; Connect boxes!</div>`,
 
@@ -256,10 +268,12 @@
         }
       }
 
-      const tilesHtml = Array.from({ length: view.word_length || 0 }, (_, idx) => {
-        const ch = idx < view.prefix.length ? view.prefix[idx] : "";
-        return `<div class="contact-tile ${ch ? "revealed" : ""}">${esc(ch || "_")}</div>`;
-      }).join("");
+      const tilesHtml = view.phase === "ended" && view.secret_word
+        ? Array.from(view.secret_word, (ch) => `<div class="contact-tile revealed">${esc(ch)}</div>`).join("")
+        : view.prefix
+        ? Array.from(view.prefix, (ch) => `<div class="contact-tile revealed">${esc(ch)}</div>`).join("") +
+          `<div class="contact-tile">...</div>`
+        : "";
 
       const statusText =
         view.phase === "ended"
@@ -268,7 +282,7 @@
             : `🛡️ Wordmaster ${wm.name} Wins! Word: ${view.secret_word}`
           : view.phase === "setup"
           ? `🎤 ${wm.name} is picking a secret word...`
-          : `🔤 Wordmaster: ${wm.name} • Prefix: ${view.prefix} (${view.word_length} letters)`;
+          : `🔤 Wordmaster: ${wm.name} • Prefix: ${view.prefix}`;
 
       let mainPanel = "";
 
@@ -374,11 +388,15 @@
           }
         }
 
+        const directLeft = Math.max(0, (view.max_direct_guesses || 2) - (view.direct_guesses_used || 0));
         const directGuessHtml = (ctx.isLocal || !view.is_wordmaster)
           ? `
-            <div class="join-row" style="margin-top:14px;">
-              <input id="con-direct-input" type="text" maxlength="20" placeholder="Know the full secret word? Guess it..." />
-              <button id="con-direct-btn" class="btn btn-success btn-sm">Guess Secret Word</button>
+            <div style="margin-top:14px;">
+              <div class="hint-text" style="margin:0 0 6px;">Direct Secret Word Guesses Left (Team Total): <strong>${directLeft}/${view.max_direct_guesses || 2}</strong></div>
+              <div class="join-row">
+                <input id="con-direct-input" type="text" maxlength="20" placeholder="${directLeft > 0 ? "Guess the full secret word..." : "No direct guesses left — use clues!"}" ${directLeft <= 0 ? "disabled" : ""} />
+                <button id="con-direct-btn" class="btn btn-success btn-sm" ${directLeft <= 0 ? "disabled" : ""}>Guess Secret Word</button>
+              </div>
             </div>
           `
           : "";

@@ -1,4 +1,4 @@
-const CACHE_NAME = "party-arcade-v8";
+const CACHE_NAME = "party-arcade-v9";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
