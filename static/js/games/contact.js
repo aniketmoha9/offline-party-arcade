@@ -43,6 +43,7 @@
         active_clue: null,
         clues_solved: 0,
         blocks_count: 0,
+        used_direct_guesses: [],
         direct_guesses_used: 0,
         max_direct_guesses: 2,
         max_blocks_to_win: Number(settings.max_blocks_to_win || 0),
@@ -139,12 +140,15 @@
         if (action.type === "guess_secret") {
           if (used >= limit) throw new Error("No direct guesses left this round — use clues & Connect!");
           const g = cleanWord(action.word);
+          const prevGuesses = state.used_direct_guesses || [];
+          if (prevGuesses.includes(g)) throw new Error(`'${g}' was already guessed this round`);
           used += 1;
+          const nextGuesses = [...prevGuesses, g];
           if (g !== secret) {
             const left = limit - used;
             log.push(`❓ Guessed '${g}' — not the secret word (${left}/${limit} direct guesses left).`);
             return {
-              state: { ...state, direct_guesses_used: used, log },
+              state: { ...state, direct_guesses_used: used, used_direct_guesses: nextGuesses, log },
               events: [{ type: "toast", message: `Wrong! ${left} direct guess${left === 1 ? "" : "es"} left.` }],
             };
           }

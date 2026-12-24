@@ -326,17 +326,26 @@ def test_contact_spoken_and_digital_gameplay():
     assert state["blocks_count"] == 1
     assert state["active_clue"] is None
 
+    # Duplicate word & duplicate hint checks in the same round
+    with pytest.raises(ValueError, match="already used in a clue"):
+        eng.apply_action(state, "g2", {"type": "give_clue", "clue": "Citrus", "intended_word": "LEMON"})
+    with pytest.raises(ValueError, match="exact hint was already used"):
+        eng.apply_action(state, "g2", {"type": "give_clue", "clue": "  yellow   sour  fruit ", "intended_word": "LIME"})
+
     # Valid clue -> Guesser 2 connects -> reveals next letter "LA"
     state, _ = eng.apply_action(state, "g1", {"type": "give_clue", "clue": "Big cat", "intended_word": "LION"})
     state, _ = eng.apply_action(state, "g2", {"type": "connect_clue", "word": "LION"})
     assert state["clues_solved"] == 1
     assert eng.get_public_view(state, "g1")["prefix"] == "LA"
 
-    # Direct guess limit: 2 overall per round
+    # Direct guess limit: 2 overall per round + no repeating same direct guess
     state2 = eng.create_state(players, eng.default_settings())
     state2, _ = eng.apply_action(state2, "wm", {"type": "set_word", "word": "lantern"})
     assert eng.get_public_view(state2, "g1")["word_length"] is None
     state2, _ = eng.apply_action(state2, "g1", {"type": "guess_secret", "word": "LAMP"})
+    with pytest.raises(ValueError, match="already guessed"):
+        eng.apply_action(state2, "g2", {"type": "guess_secret", "word": "lamp"})
+    assert state2["direct_guesses_used"] == 1
     state2, _ = eng.apply_action(state2, "g2", {"type": "guess_secret", "word": "LAKE"})
     assert state2["direct_guesses_used"] == 2
     with pytest.raises(ValueError, match="No direct guesses left"):

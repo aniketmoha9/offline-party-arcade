@@ -62,6 +62,9 @@ class ContactEngine:
             "active_clue": None,  # {"id", "giver_id", "giver_name", "clue", "intended_word"}
             "clues_solved": 0,
             "blocks_count": 0,
+            "used_clue_words": [],
+            "used_clues": [],
+            "used_direct_guesses": [],
             "direct_guesses_used": 0,
             "max_direct_guesses": 2,
             "max_blocks_to_win": int(settings.get("max_blocks_to_win", 0)),
@@ -195,7 +198,7 @@ class ContactEngine:
                 raise ValueError("Wordmaster cannot give clues")
             if state["active_clue"] is not None:
                 raise ValueError("A clue is already active — connect or break it first")
-            clue_text = str(action.get("clue", "")).strip()[:120]
+            clue_text = re.sub(r"\s+", " ", str(action.get("clue", "")).strip())[:120]
             if len(clue_text) < 2:
                 raise ValueError("Enter a short clue for other guessers")
             intended = _clean_word(action.get("intended_word", ""))
@@ -203,6 +206,11 @@ class ContactEngine:
                 raise ValueError(f"Clue word must start with '{prefix}'")
             if len(intended) < len(prefix):
                 raise ValueError("Clue word is shorter than the revealed prefix")
+            clue_norm = clue_text.lower()
+            if intended in state["used_clue_words"]:
+                raise ValueError(f"Word '{intended}' was already used in a clue this round")
+            if clue_norm in state["used_clues"]:
+                raise ValueError("That exact hint was already used this round")
 
             clue_obj = {
                 "id": f"c_{state['clues_solved'] + state['blocks_count'] + len(state['log'])}",
@@ -214,7 +222,13 @@ class ContactEngine:
             log = list(state["log"])
             log.append(f"💡 {actor['name']} gave a clue: \"{clue_text}\"")
             return (
-                {**state, "active_clue": clue_obj, "log": log},
+                {
+                    **state,
+                    "active_clue": clue_obj,
+                    "used_clue_words": [*state["used_clue_words"], intended],
+                    "used_clues": [*state["used_clues"], clue_norm],
+                    "log": log,
+                },
                 [{"type": "toast", "message": f"New clue from {actor['name']}!"}],
             )
 
@@ -295,18 +309,21 @@ class ContactEngine:
             if used >= limit:
                 raise ValueError("No direct guesses left this round — use clues & Connect!")
             guess = _clean_word(action.get("word", ""))
+            if guess in state["used_direct_guesses"]:
+                raise ValueError(f"'{guess}' was already guessed this round")
             used += 1
+            used_direct = [*state["used_direct_guesses"], guess]
             log = list(state["log"])
             if guess == secret:
                 scores = dict(state["scores"])
                 scores[player_id] = scores.get(player_id, 0) + 2
-                next_state = {**state, "direct_guesses_used": used, "scores": scores, "log": log}
+                next_state = {**state, "direct_guesses_used": used, "used_direct_guesses": used_direct, "scores": scores, "log": log}
                 return self._guessers_win(next_state, winner_name=actor["name"]), [
                     {"type": "toast", "message": f"🏆 {actor['name']} guessed '{secret}'!"}
                 ]
             left = limit - used
             log.append(f"❓ {actor['name']} guessed '{guess}' — incorrect ({left}/{limit} direct guesses left).")
-            return {**state, "direct_guesses_used": used, "log": log}, [
+            return {**state, "direct_guesses_used": used, "used_direct_guesses": used_direct, "log": log}, [
                 {"type": "toast", "message": f"Wrong! {left} direct guess{'es' if left != 1 else ''} left."}
             ]
 
