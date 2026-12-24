@@ -45,6 +45,9 @@
         blocks_count: 0,
         max_blocks_to_win: Number(settings.max_blocks_to_win || 0),
         countdown_sec: Number(settings.countdown_sec || 5),
+        timer_ends_at: null,
+        timer_started_by: null,
+        timer_seq: 0,
         scores,
         log: [`🎤 ${wm.name} is the Wordmaster. Waiting for a secret word...`],
         winner: null,
@@ -81,19 +84,32 @@
       const secret = state.secret_word;
       const log = state.log.slice();
 
+      if (action.type === "start_timer") {
+        const actor = state.players.find((p) => p.id === playerId);
+        return {
+          state: {
+            ...state,
+            timer_ends_at: Date.now() + state.countdown_sec * 1000,
+            timer_started_by: actor ? actor.name : "Player",
+            timer_seq: (state.timer_seq || 0) + 1,
+          },
+          events: [],
+        };
+      }
+
       if (action.type === "wm_reveal_letter") {
         const nextCount = state.revealed_count + 1;
         if (nextCount >= secret.length) {
           log.push(`🏆 All letters revealed! The word was ${secret} — Guessers win!`);
           return {
-            state: { ...state, revealed_count: secret.length, phase: "ended", winner: "guessers", log },
+            state: { ...state, revealed_count: secret.length, phase: "ended", winner: "guessers", timer_ends_at: null, log },
             events: [{ type: "toast", message: `🏆 Word revealed: ${secret}!` }],
           };
         }
         const prefix = secret.slice(0, nextCount);
         log.push(`⚡ Contact succeeded! Prefix is now ${prefix}`);
         return {
-          state: { ...state, revealed_count: nextCount, clues_solved: state.clues_solved + 1, log },
+          state: { ...state, revealed_count: nextCount, clues_solved: state.clues_solved + 1, timer_ends_at: null, log },
           events: [{ type: "toast", message: `Next letter revealed: ${prefix}` }],
         };
       }
@@ -105,12 +121,12 @@
           const scores = { ...state.scores, [state.wordmaster_id]: (state.scores[state.wordmaster_id] || 0) + 2 };
           log.push(`🛡️ Wordmaster blocked ${blocks_count} clues and wins! Word was ${secret}.`);
           return {
-            state: { ...state, blocks_count, phase: "ended", winner: "wordmaster", scores, log },
+            state: { ...state, blocks_count, phase: "ended", winner: "wordmaster", timer_ends_at: null, scores, log },
             events: [{ type: "toast", message: "🛡️ Wordmaster wins!" }],
           };
         }
         return {
-          state: { ...state, blocks_count, log },
+          state: { ...state, blocks_count, timer_ends_at: null, log },
           events: [{ type: "toast", message: "Contact broken!" }],
         };
       }
@@ -151,6 +167,10 @@
         blocks_count: state.blocks_count,
         max_blocks_to_win: state.max_blocks_to_win,
         countdown_sec: state.countdown_sec,
+        timer_active: Boolean(state.timer_ends_at),
+        timer_remaining_ms: state.timer_ends_at ? Math.max(0, state.timer_ends_at - Date.now()) : 0,
+        timer_started_by: state.timer_started_by,
+        timer_seq: state.timer_seq || 0,
         scores: state.scores,
         log: state.log,
         winner: state.winner,
@@ -161,7 +181,9 @@
   window.LocalEngines.contact = localEngine;
 
   let countdownTimer = null;
-  let countdownRemaining = 0;
+  let countdownTargetMs = 0;
+  let lastSeenTimerSeq = 0;
+  let timerDoneText = "";
   let localWordVisible = false;
 
   function clearCountdown() {
@@ -169,7 +191,8 @@
       clearInterval(countdownTimer);
       countdownTimer = null;
     }
-    countdownRemaining = 0;
+    countdownTargetMs = 0;
+    timerDoneText = "";
   }
 
   window.GameUIs.contact = {
@@ -292,10 +315,28 @@
           `
           : "";
 
+        if (view.timer_active && view.timer_seq !== lastSeenTimerSeq) {
+          lastSeenTimerSeq = view.timer_seq;
+          clearCountdown();
+          if (view.timer_remaining_ms > 0) {
+            countdownTargetMs = Date.now() + view.timer_remaining_ms;
+            window.PartyFX?.play("tap");
+          } else {
+            timerDoneText = "TIME! SAY IT!";
+          }
+        } else if (!view.timer_active) {
+          clearCountdown();
+        }
+
+        const remSec = countdownTargetMs > Date.now() ? Math.ceil((countdownTargetMs - Date.now()) / 1000) : 0;
+        const timerText = remSec > 0
+          ? `${view.timer_started_by ? `${view.timer_started_by}: ` : ""}${remSec}s`
+          : timerDoneText;
+
         const countdownBox = `
           <div class="contact-countdown-box">
             <button id="con-start-timer" class="btn btn-secondary">⏱️ Start ${view.countdown_sec}s "3-2-1 CONNECT!" Timer</button>
-            <span id="con-timer-display" class="contact-timer-num">${countdownRemaining > 0 ? `${countdownRemaining}s` : ""}</span>
+            <span id="con-timer-display" class="contact-timer-num">${esc(timerText)}</span>
           </div>
         `;
 
@@ -424,23 +465,33 @@
       const solBtn = root.querySelector("#con-wm-solved");
       if (solBtn) solBtn.onclick = () => { clearCountdown(); ctx.sendAction({ type: "wm_mark_solved" }, wm.id); };
 
+      if (countdownTargetMs > Date.now()) {
+        if (countdownTimer) clearInterval(countdownTimer);
+        countdownTimer = setInterval(() => {
+          const d = root.querySelector("#con-timer-display");
+          if (!d) {
+            clearCountdown();
+            return;
+          }
+          const leftMs = countdownTargetMs - Date.now();
+          if (leftMs <= 0) {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+            countdownTargetMs = 0;
+            timerDoneText = "TIME! SAY IT!";
+            d.textContent = timerDoneText;
+            window.PartyFX?.play("match");
+          } else {
+            const secs = Math.ceil(leftMs / 1000);
+            d.textContent = `${view.timer_started_by ? `${view.timer_started_by}: ` : ""}${secs}s`;
+          }
+        }, 200);
+      }
+
       const timerBtn = root.querySelector("#con-start-timer");
       if (timerBtn) {
         timerBtn.onclick = () => {
-          clearCountdown();
-          countdownRemaining = view.countdown_sec || 5;
-          const disp = root.querySelector("#con-timer-display");
-          if (disp) disp.textContent = `${countdownRemaining}s`;
-          countdownTimer = setInterval(() => {
-            countdownRemaining -= 1;
-            const d = root.querySelector("#con-timer-display");
-            if (countdownRemaining <= 0) {
-              clearCountdown();
-              if (d) d.textContent = "TIME! SAY IT!";
-            } else if (d) {
-              d.textContent = `${countdownRemaining}s`;
-            }
-          }, 1000);
+          ctx.sendAction({ type: "start_timer" }, wm.id);
         };
       }
 

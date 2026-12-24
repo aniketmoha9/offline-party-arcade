@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import re
+import time
 from typing import Any
 
 from games import register_engine
@@ -63,6 +64,9 @@ class ContactEngine:
             "blocks_count": 0,
             "max_blocks_to_win": int(settings.get("max_blocks_to_win", 0)),
             "countdown_sec": int(settings.get("countdown_sec", 5)),
+            "timer_ends_at": None,
+            "timer_started_by": None,
+            "timer_seq": 0,
             "scores": {p["id"]: 0 for p in players},
             "log": [f"🎤 {wm['name']} is the Wordmaster. Waiting for a secret word..."],
             "winner": None,  # "guessers" | "wordmaster"
@@ -141,11 +145,23 @@ class ContactEngine:
         secret = state["secret_word"]
         prefix = secret[: state["revealed_count"]]
 
-        # 1. Spoken-mode / Wordmaster manual controls
+        # 1. Spoken-mode / Synced countdown timer / Wordmaster manual controls
+        if atype == "start_timer":
+            ends_at = time.time() + state["countdown_sec"]
+            return (
+                {
+                    **state,
+                    "timer_ends_at": ends_at,
+                    "timer_started_by": actor["name"],
+                    "timer_seq": state["timer_seq"] + 1,
+                },
+                [{"type": "toast", "message": f"⏱️ {actor['name']} started {state['countdown_sec']}s Connect countdown!"}],
+            )
+
         if atype == "wm_reveal_letter":
             if not is_wm:
                 raise ValueError("Only Wordmaster can manually reveal a letter")
-            return self._advance_letter(state, reason="Contact succeeded (spoken)!"), [
+            return self._advance_letter({**state, "timer_ends_at": None}, reason="Contact succeeded (spoken)!"), [
                 {"type": "toast", "message": "Next letter revealed!"}
             ]
 
@@ -157,6 +173,7 @@ class ContactEngine:
             next_state = {
                 **state,
                 "active_clue": None,
+                "timer_ends_at": None,
                 "blocks_count": state["blocks_count"] + 1,
                 "log": log,
             }
@@ -221,6 +238,7 @@ class ContactEngine:
                 next_state = {
                     **state,
                     "active_clue": None,
+                    "timer_ends_at": None,
                     "clues_solved": state["clues_solved"] + 1,
                     "scores": scores,
                     "log": log,
@@ -235,7 +253,7 @@ class ContactEngine:
             log.append(
                 f"❌ {actor['name']} missed contact (guessed '{guess}', clue was '{clue['intended_word']}')."
             )
-            return {**state, "active_clue": None, "log": log}, [
+            return {**state, "active_clue": None, "timer_ends_at": None, "log": log}, [
                 {"type": "toast", "message": "Contact missed! Try a new clue."}
             ]
 
@@ -255,6 +273,7 @@ class ContactEngine:
                 next_state = {
                     **state,
                     "active_clue": None,
+                    "timer_ends_at": None,
                     "blocks_count": state["blocks_count"] + 1,
                     "scores": scores,
                     "log": log,
@@ -346,6 +365,10 @@ class ContactEngine:
             "blocks_count": state["blocks_count"],
             "max_blocks_to_win": state["max_blocks_to_win"],
             "countdown_sec": state["countdown_sec"],
+            "timer_active": state["timer_ends_at"] is not None,
+            "timer_remaining_ms": max(0, int((state["timer_ends_at"] - time.time()) * 1000)) if state["timer_ends_at"] else 0,
+            "timer_started_by": state["timer_started_by"],
+            "timer_seq": state["timer_seq"],
             "scores": state["scores"],
             "log": state["log"],
             "winner": state["winner"],

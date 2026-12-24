@@ -369,6 +369,22 @@ def test_contact_websocket_3_players(live_ws_url):
         assert s2["game"]["prefix"] == "C"
         assert s3["game"]["word_length"] == 7
 
+        # Synced countdown timer broadcast to all 3 players
+        ws2.send_json({"type": "game_action", "action": {"type": "start_timer"}})
+        t1 = ws1.receive_json()["game"]
+        t2 = ws2.receive_json()["game"]
+        t3 = ws3.receive_json()["game"]
+        assert t1["timer_active"] is True and t1["timer_remaining_ms"] > 0
+        assert t2["timer_started_by"] == "G1"
+        assert t3["timer_seq"] == 1
+
+        # Wordmaster breaking contact clears the active timer
+        ws1.send_json({"type": "game_action", "action": {"type": "wm_mark_block"}})
+        b1 = ws1.receive_json()["game"]
+        _ = ws2.receive_json()
+        _ = ws3.receive_json()
+        assert b1["timer_active"] is False
+
 
 def test_wordle_duplicate_letters_and_multiplayer_race():
     # Exact NYT duplicate-letter evaluation
