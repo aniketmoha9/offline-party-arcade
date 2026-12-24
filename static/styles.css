@@ -345,8 +345,18 @@ input:focus, select:focus {
 .game-card-actions {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+}
+.game-card-actions .btn {
+  white-space: nowrap;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 0.84rem;
+}
+.game-card-actions .btn-sm {
+  padding: 7px 9px;
+  font-size: 0.78rem;
 }
 
 .lobby-rules-box {
@@ -1336,7 +1346,8 @@ input:focus, select:focus {
 
 .mon-name {
   font-weight: 800;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .mon-price {

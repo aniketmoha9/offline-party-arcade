@@ -629,7 +629,14 @@
           const colorBar = tile.group ? GROUP_COLORS[tile.group] : null;
           const tokensHere = view.players.filter((p) => !p.bankrupt && p.pos === tile.idx);
           const housesTxt = pstate && pstate.houses > 0 ? (pstate.houses === 5 ? "🏨" : "🏠".repeat(pstate.houses)) : "";
-          const shortName = tile.name.replace(" Avenue", "").replace(" Ave", "").replace(" Railroad", " RR").replace("Community Chest", "Chest");
+          const shortName = tile.name
+            .replace("Mediterranean", "Mediterran.")
+            .replace("Pennsylvania", "Penn.")
+            .replace("Connecticut", "Conn.")
+            .replace(" Avenue", "")
+            .replace(" Ave", "")
+            .replace(" Railroad", " RR")
+            .replace("Community Chest", "Chest");
 
           return `
             <div

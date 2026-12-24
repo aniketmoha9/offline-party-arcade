@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/static/icon.svg" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=11" />
 </head>
 <body>
   <div id="app">
@@ -303,7 +303,7 @@
     </main>
 
     <!-- PRIVACY CURTAIN OVERLAY (Pass-and-Play Secret Info) -->
-    <div id="privacy-curtain" class="modal-backdrop hidden">
+    <div id="privacy-curtain" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="privacy-player-name">
       <div class="modal-card privacy-card">
         <div class="privacy-icon">🙈</div>
         <p class="privacy-eyebrow">PASS THE DEVICE TO</p>
@@ -314,7 +314,7 @@
     </div>
 
     <!-- RULES / QR MODAL -->
-    <div id="info-modal" class="modal-backdrop hidden">
+    <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
       <div class="modal-card">
         <div class="modal-header">
           <h3 id="info-modal-title">Rules</h3>
@@ -326,17 +326,17 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/static/js/fx.js"></script>
-  <script src="/static/js/net.js"></script>
-  <script src="/static/js/games/contact.js"></script>
-  <script src="/static/js/games/connect4.js"></script>
-  <script src="/static/js/games/dobble.js"></script>
-  <script src="/static/js/games/sequence.js"></script>
-  <script src="/static/js/games/mafia.js"></script>
-  <script src="/static/js/games/wordle.js"></script>
-  <script src="/static/js/games/monopoly.js"></script>
-  <script src="/static/js/games/imposter.js"></script>
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/fx.js?v=11"></script>
+  <script src="/static/js/net.js?v=11"></script>
+  <script src="/static/js/games/contact.js?v=11"></script>
+  <script src="/static/js/games/connect4.js?v=11"></script>
+  <script src="/static/js/games/dobble.js?v=11"></script>
+  <script src="/static/js/games/sequence.js?v=11"></script>
+  <script src="/static/js/games/mafia.js?v=11"></script>
+  <script src="/static/js/games/wordle.js?v=11"></script>
+  <script src="/static/js/games/monopoly.js?v=11"></script>
+  <script src="/static/js/games/imposter.js?v=11"></script>
+  <script src="/static/js/app.js?v=11"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "party-arcade-v10";
+const CACHE_NAME = "party-arcade-v11";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
@@ -39,10 +39,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cache fallback so updates apply automatically when connected,
-  // while Pass & Play loads 100% offline when the server isn't reachable.
+  // Network-first (revalidating HTTP cache) with offline cache fallback.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then((res) => {
         if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();
@@ -50,6 +49,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/")))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || caches.match("/")))
   );
 });
